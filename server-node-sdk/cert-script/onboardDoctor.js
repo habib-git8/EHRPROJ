@@ -28,9 +28,9 @@ async function main() {
         console.log(`Wallet path: ${walletPath}`);
 
         // Check to see if we've already enrolled the user.
-        const userIdentity = await wallet.get('Doctor-Rama04');
+        const userIdentity = await wallet.get('Doctor-Gacha03');
         if (userIdentity) {
-            console.log('An identity for the user "Doctor-Rama04" already exists in the wallet');
+            console.log('An identity for the user "Doctor-Gacha03" already exists in the wallet');
             return;
         }
 
@@ -49,12 +49,12 @@ async function main() {
         // Register the user, enroll the user, and import the new identity into the wallet.
         const secret = await ca.register({
             affiliation: 'org1.department1',
-            enrollmentID: 'Doctor-Rama04',
+            enrollmentID: 'Doctor-Gacha03',
             role: 'client',
-            attrs: [{ name: 'role', value: 'doctor', ecert: true },{ name: 'uuid', value: 'Doctor-Rama04', ecert: true }],
+            attrs: [{ name: 'role', value: 'doctor', ecert: true },{ name: 'uuid', value: 'Doctor-Gacha03', ecert: true }],
         }, adminUser);
         const enrollment = await ca.enroll({
-            enrollmentID: 'Doctor-Rama04',
+            enrollmentID: 'Doctor-Gacha03',
             enrollmentSecret: secret,
             attr_reqs: [{ name: "role", optional: false },{ name: "uuid", optional: false }]
         });
@@ -66,27 +66,27 @@ async function main() {
             mspId: 'Org1MSP',
             type: 'X.509',
         };
-        await wallet.put('Doctor-Rama04', x509Identity);
-        console.log('Successfully registered and enrolled hospitalAdmin user "Doctor-Rama04" and imported it into the wallet');
+        await wallet.put('Doctor-Gacha03', x509Identity);
+        console.log('Successfully registered and enrolled hospitalAdmin user "Doctor-Gacha03" and imported it into the wallet');
 
         // -----------------------Create Wallet with default balance on ledger------------------ 
                 // Create a new gateway for connecting to our peer node.
                 const gateway = new Gateway();
-                await gateway.connect(ccp, { wallet, identity: 'Hospital01', discovery: { enabled: true, asLocalhost: true } });
+                await gateway.connect(ccp, { wallet, identity: 'Hospital02', discovery: { enabled: true, asLocalhost: true } });
         
                 // Get the network (channel) our contract is deployed to.
                 const network = await gateway.getNetwork('mychannel');
         
                 // Get the contract from the network.
-                const contract = network.getContract('ehrChainCode');
+                const contract = network.getContract('test01');
 
-                // let doctorId="Doctor-Rama04";
+                // let doctorId="Doctor-Gacha03";
                 // let hospitalName="Hospital01-ABC";
                 // let name="Rama";
                 // let city="Pune";
 
                 const args = {
-                    doctorId: "Doctor-Rama04",
+                    doctorId: "Doctor-Gacha03",
                     hospitalName: "Hospital01-ABC",
                     name: "Dr. Raj",
                     city: "Pune"
@@ -102,7 +102,7 @@ async function main() {
                 gateway.disconnect();
 
     } catch (error) {
-        console.error(`Failed to register user "Doctor-Rama04": ${error}`);
+        console.error(`Failed to register user "Doctor-Gacha03": ${error}`);
         process.exit(1);
       }
 }

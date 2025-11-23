@@ -7,19 +7,16 @@
 'use strict';
 
 // Deterministic stringify()
-const stringify  = require('json-stringify-deterministic');
-const sortKeysRecursive  = require('sort-keys-recursive');
+const stringify = require('json-stringify-deterministic');
+const sortKeysRecursive = require('sort-keys-recursive');
 const { Contract } = require('fabric-contract-api');
 
 class ehrChainCode extends Contract {
 
 
     //   1. Goverment - network owner - admin access
-    //     2. Hospital - Network orgination - Read/Write (doctor data)
+    //     2. Hospital - network owner - admin access- Read/Write (doctor data)
     //     3. Practicing physician/Doctor - Read/Write (Patient data w.r.t to hospital)
-    //     4. Diagnostics center - Read/Write (Patient records w.r.t to diagnostics center)
-    //     5. Pharmacies - Read/Write (Patient prescriptions w.r.t to pharma center)
-    //     6. Researchers / R&D - Read data of hospital conect, pateint based on consent. 
     //     7. Insurance companies - Read/Write (Patient claims)
     //     8. Patient - Read/Write (All generated patient data)
 
@@ -43,17 +40,17 @@ class ehrChainCode extends Contract {
     //     ],
 
     // generate recordId.
-    recordIdGenerator(ctx){  
+    recordIdGenerator(ctx) {
         const txId = ctx.stub.getTxID();  // always unique per transaction
-         return `record-${txId}`; 
+        return `record-${txId}`;
     }
 
     // onboard doctor in ledger by hospital 
     async onboardDoctor(ctx, args) {
-        
+
         const { doctorId, hospitalName, name, city } = JSON.parse(args);
-        console.log("ARGS-RAW:",args)
-        console.log("ARGS:",doctorId, hospitalName, name, city)
+        console.log("ARGS-RAW:", args)
+        console.log("ARGS:", doctorId, hospitalName, name, city)
         const { role, uuid: callerId } = this.getCallerAttributes(ctx);
         const orgMSP = ctx.clientIdentity.getMSPID();
 
@@ -68,7 +65,7 @@ class ehrChainCode extends Contract {
 
         const recordId = this.recordIdGenerator(ctx);
         console.log("Record ID", recordId);
-        
+
         const record = {
             recordId,
             doctorId,
@@ -76,35 +73,35 @@ class ehrChainCode extends Contract {
             name,
             hospitalName,
             city,
-           timestamp: ctx.stub.getTxTimestamp().seconds.low.toString()
+            timestamp: ctx.stub.getTxTimestamp().seconds.low.toString()
         };
 
         const result = await ctx.stub.putState(doctorId, Buffer.from(stringify(record)));
-        console.log('ONBOARD DOCTOR RESULT:',stringify(result))
+        console.log('ONBOARD DOCTOR RESULT:', stringify(result))
         return stringify(record);
     }
 
-      // onboard insurance agent by insurance company  
-    async onboardInsurance(ctx, args){
-        const {agentId, insuranceCompany, name, city} = JSON.parse(args);
-        console.log("ARGS-RAW:",args)
-        console.log("ARGS-split 4:",agentId, insuranceCompany, name, city)
+    // onboard insurance agent by insurance company  
+    async onboardInsurance(ctx, args) {
+        const { agentId, insuranceCompany, name, city } = JSON.parse(args);
+        console.log("ARGS-RAW:", args)
+        console.log("ARGS-split 4:", agentId, insuranceCompany, name, city)
         const { role, uuid: callerId } = this.getCallerAttributes(ctx);
-         const orgMSP = ctx.clientIdentity.getMSPID();
+        const orgMSP = ctx.clientIdentity.getMSPID();
 
         if (orgMSP !== 'Org2MSP' || role !== 'insuranceAdmin') {
             throw new Error('Only insurance org admin can onbord insurance agent');
         }
-        
+
         const insuranceJSON = await ctx.stub.getState(agentId);
-        console.log("INSURANCE DATA",insuranceJSON)
+        console.log("INSURANCE DATA", insuranceJSON)
         if (insuranceJSON && insuranceJSON.length > 0) {
             throw new Error(`insurance ${agentId} already registerd by ${callerId}`);
         }
 
         const recordId = this.recordIdGenerator(ctx);
         console.log("Record ID", recordId);
-        
+
         const record = {
             recordId,
             agentId,
@@ -120,12 +117,12 @@ class ehrChainCode extends Contract {
     }
 
     // this function 
-   async grantAccess(ctx, args) {
-    const {patientId, doctorIdToGrant} = JSON.parse(args);
-    console.log("ARGS-RWA", args)
-    console.log("ARGS", patientId, doctorIdToGrant)
-        
-     const { role, uuid: callerId } = this.getCallerAttributes(ctx);
+    async grantAccess(ctx, args) {
+        const { patientId, doctorIdToGrant } = JSON.parse(args);
+        console.log("ARGS-RWA", args)
+        console.log("ARGS", patientId, doctorIdToGrant)
+
+        const { role, uuid: callerId } = this.getCallerAttributes(ctx);
 
         if (role !== 'patient') {
             throw new Error('Only patients can grant access');
@@ -153,18 +150,18 @@ class ehrChainCode extends Contract {
     }
 
     getCallerAttributes(ctx) {
-      const role = ctx.clientIdentity.getAttributeValue('role');
-      const uuid = ctx.clientIdentity.getAttributeValue('uuid');
+        const role = ctx.clientIdentity.getAttributeValue('role');
+        const uuid = ctx.clientIdentity.getAttributeValue('uuid');
 
-      if (!role || !uuid) {
-          throw new Error('Missing role or uuid in client certificate');
-      }
+        if (!role || !uuid) {
+            throw new Error('Missing role or uuid in client certificate');
+        }
 
-      return { role, uuid };
+        return { role, uuid };
     }
 
-     // add record | only doctor can add record
-     // 1. first patient need to grand access to doctor to add record.
+    // add record | only doctor can add record
+    // 1. first patient need to grand access to doctor to add record.
     // async addRecord(ctx, patientId, recordId, diagnosis, prescription) {
     //     const { role, uuid: callerId } = this.getCallerAttributes(ctx);
 
@@ -198,8 +195,8 @@ class ehrChainCode extends Contract {
     // }
 
     async onboardPatient(ctx, args) {
-        
-        const {patientId, name, dob, city} = JSON.parse(args);
+
+        const { patientId, name, dob, city } = JSON.parse(args);
 
         console.log("ARGS-RWA", args)
         console.log("ARGS-split 4", patientId, name, dob, city)
@@ -226,8 +223,8 @@ class ehrChainCode extends Contract {
 
     async addRecord(ctx, args) {
 
-        const {patientId, diagnosis, prescription} = JSON.parse(args);
-        console.log("ARGS_RAW",args)
+        const { patientId, diagnosis, prescription, documentUri } = JSON.parse(args);
+        console.log("ARGS_RAW", args)
         console.log("ARGS", patientId, diagnosis, prescription)
         const { role, uuid: callerId } = this.getCallerAttributes(ctx);
 
@@ -240,11 +237,11 @@ class ehrChainCode extends Contract {
             throw new Error(`Patient ${patientId} not found`);
         }
 
-        console.log("==patient record==",patientJSON);
+        console.log("==patient record==", patientJSON);
         const patient = JSON.parse(patientJSON.toString());
-        
-        console.log("==patient record parsed==",patient);
-        
+
+        console.log("==patient record parsed==", patient);
+
         if (!patient.authorizedDoctors.includes(callerId)) {
             throw new Error(`Doctor ${callerId} is not authorized for patient ${patientId}`);
         }
@@ -261,27 +258,70 @@ class ehrChainCode extends Contract {
             doctorId: callerId,
             diagnosis,
             prescription,
-            timestamp
+            timestamp,
+            documentUri: documentUri || null  // ✅ optional field
         };
 
         await ctx.stub.putState(recordKey, Buffer.from(JSON.stringify(record)));
-        return JSON.stringify({message: `Record ${recordId} added for patient ${patientId}`});
+        console.log("🩶 Record added with composite key:", recordKey);
+        return JSON.stringify({ message: `Record ${recordId} added for patient ${patientId}` });
+
     }
+
+    // async getAllRecordsByPatientId(ctx, args) {
+    //     const {patientId} = JSON.parse(args);
+    //     const iterator = await ctx.stub.getStateByPartialCompositeKey('record', [patientId]);
+    //     const results = [];
+
+    //     for await (const res of iterator) {
+    //         results.push(JSON.parse(res.value.toString('utf8')));
+    //     }
+
+    //     return JSON.stringify(results);
+    // }
 
     async getAllRecordsByPatientId(ctx, args) {
-        const {patientId} = JSON.parse(args);
-        const iterator = await ctx.stub.getStateByPartialCompositeKey('record', [patientId]);
-        const results = [];
+        let patientId;
 
-        for await (const res of iterator) {
-            results.push(JSON.parse(res.value.toString('utf8')));
+        // Handle both object and plain string
+        try {
+            const parsed = typeof args === "string" ? JSON.parse(args) : args;
+            patientId = parsed.patientId || args;
+        } catch {
+            patientId = args;
         }
 
-        return JSON.stringify(results);
+        console.log("🔍 Fetching all records for patientId:", patientId);
+
+        const iterator = await ctx.stub.getStateByPartialCompositeKey('record', [patientId]);
+        const allResults = [];
+
+        while (true) {
+            const result = await iterator.next();
+            if (result.value && result.value.value.toString()) {
+                const strValue = result.value.value.toString('utf8');
+                try {
+                    const record = JSON.parse(strValue);
+                    allResults.push(record);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            if (result.done) {
+                await iterator.close();
+                break;
+            }
+        }
+
+        console.log("📦 Records found:", allResults.length);
+        return JSON.stringify(allResults);
     }
 
+
+
     async getRecordById(ctx, args) {
-        const {patientId, recordId} = JSON.parse(args);
+        const { patientId, recordId } = JSON.parse(args);
         const recordKey = ctx.stub.createCompositeKey('record', [patientId, recordId]);
         const recordJSON = await ctx.stub.getState(recordKey);
 
@@ -293,7 +333,7 @@ class ehrChainCode extends Contract {
     }
 
     async grantAccess(ctx, args) {
-        const {patientId, doctorIdToGrant} = JSON.parse(args);
+        const { patientId, doctorIdToGrant } = JSON.parse(args);
         console.log("ARGS-grand access", args);
         console.log("ARGS grand access", patientId, doctorIdToGrant);
 
@@ -320,7 +360,7 @@ class ehrChainCode extends Contract {
             await ctx.stub.putState(key, Buffer.from(JSON.stringify(patient)));
         }
 
-        return JSON.stringify({message:`Doctor ${doctorIdToGrant} authorized`});
+        return JSON.stringify({ message: `Doctor ${doctorIdToGrant} authorized` });
     }
 
     // GetAllAssets returns all assets found in the world state.
@@ -352,7 +392,7 @@ class ehrChainCode extends Contract {
     }
 
     async queryHistoryOfAsset(ctx, args) {
-        const {assetId} = JSON.parse(args);
+        const { assetId } = JSON.parse(args);
         const iterator = await ctx.stub.getHistoryForKey(assetId);
         const results = [];
 
@@ -402,13 +442,13 @@ class ehrChainCode extends Contract {
     // approve claim
 
     // onboard Researchers 
-    
+
     // send consent request to patient
 
     // get patient data for Researchers 
 
     // issue reward to patient 
-    
+
     // claim reward - by patient
 
 }

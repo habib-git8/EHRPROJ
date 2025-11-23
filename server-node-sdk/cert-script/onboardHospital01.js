@@ -28,9 +28,9 @@ async function main() {
         console.log(`Wallet path: ${walletPath}`);
 
         // Check to see if we've already enrolled the user.
-        const userIdentity = await wallet.get('Hospital01');
+        const userIdentity = await wallet.get('Hospital02');
         if (userIdentity) {
-            console.log('An identity for the user "Hospital01" already exists in the wallet');
+            console.log('An identity for the user "Hospital02" already exists in the wallet');
             return;
         }
 
@@ -49,12 +49,12 @@ async function main() {
         // Register the user, enroll the user, and import the new identity into the wallet.
         const secret = await ca.register({
             affiliation: 'org1.department1',
-            enrollmentID: 'Hospital01',
+            enrollmentID: 'Hospital02',
             role: 'client',
-            attrs: [{ name: 'role', value: 'hospital', ecert: true },{ name: 'uuid', value: 'Hospital01', ecert: true }],
+            attrs: [{ name: 'role', value: 'hospital', ecert: true },{ name: 'uuid', value: 'Hospital02', ecert: true }],
         }, adminUser);
         const enrollment = await ca.enroll({
-            enrollmentID: 'Hospital01',
+            enrollmentID: 'Hospital02',
             enrollmentSecret: secret,
             attr_reqs: [{ name: "role", optional: false },{ name: "uuid", optional: false }]
         });
@@ -66,10 +66,10 @@ async function main() {
             mspId: 'Org1MSP',
             type: 'X.509',
         };
-        await wallet.put('Hospital01', x509Identity);
-        console.log('Successfully registered and enrolled hospitalAdmin user "Hospital01" and imported it into the wallet');
+        await wallet.put('Hospital02', x509Identity);
+        console.log('Successfully registered and enrolled hospitalAdmin user "Hospital02" and imported it into the wallet');
     } catch (error) {
-        console.error(`Failed to register user "Hospital01": ${error}`);
+        console.error(`Failed to register user "Hospital02": ${error}`);
         process.exit(1);
       }
 }
