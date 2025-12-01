@@ -297,6 +297,10 @@ const registerUser = async (adminID, doctorId, userID, userRole, args, hospitalI
     role: userRole,
     message: `${userID} registered and enrolled successfully.`,
     ledgerResponse: ledgerResponse || null,
+    credentials: {
+      certificate: enrollment.certificate,
+      privateKey: enrollment.key.toBytes(),
+    },
   };
 };
 

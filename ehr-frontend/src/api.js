@@ -45,8 +45,27 @@ export async function addRecord(payload) {
   return res.data;
 }
 
-export async function getAllRecordsByPatientId(userId, patientId) {
-  const res = await API.post("/getAllRecordsByPatientId", { userId, patientId });
+// doctorId: identity performing access check
+// userId: identity used to query chaincode (defaults to doctorId when not provided)
+export async function getAllRecordsByPatientId(doctorId, userIdOrPatientId, maybePatientId) {
+  // Support two calling styles:
+  // - getAllRecordsByPatientId(doctorId, patientId)
+  // - getAllRecordsByPatientId(doctorId, userId, patientId)
+  let doctor = doctorId;
+  let userId;
+  let patientId;
+
+  if (maybePatientId === undefined) {
+    // called with (doctorId, patientId)
+    userId = doctorId;
+    patientId = userIdOrPatientId;
+  } else {
+    // called with (doctorId, userId, patientId)
+    userId = userIdOrPatientId;
+    patientId = maybePatientId;
+  }
+
+  const res = await API.post("/getAllRecordsByPatientId", { doctorId: doctor, userId, patientId });
   return res.data;
 }
 export async function onboardHospital(payload) {

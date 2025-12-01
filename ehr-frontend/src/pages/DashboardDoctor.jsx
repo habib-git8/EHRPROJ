@@ -11,9 +11,13 @@ export default function DashboardDoctor() {
   const [msg, setMsg] = useState("");
   const [recordFile, setRecordFile] = useState(null);
   const [reg, setReg] = useState({ name: "", dob: "", city: "", doctorId: "" });
+  const [patientCredentials, setPatientCredentials] = useState(null);
+  const [showCredentials, setShowCredentials] = useState(false);
   // logged in doctorId
   async function submitRegistration() {
     setMsg("");
+    setPatientCredentials(null);
+    setShowCredentials(false);
     try {
       const payload = {
         adminId: "hospitalAdmin",        // or drive from UI if required by your API
@@ -25,6 +29,12 @@ export default function DashboardDoctor() {
       };
       const res = await registerPatient(payload);
       setMsg("✅ " + (res?.message || "Patient onboarded"));
+      
+      // Store credentials for display
+      if (res?.credentials) {
+        setPatientCredentials(res.credentials);
+        setShowCredentials(true);
+      }
     } catch (e) {
       setMsg("❌ " + (e.response?.data?.message || e.message));
     }
@@ -72,7 +82,12 @@ export default function DashboardDoctor() {
       setRecordFile(null);
     } catch (e) {
       const errorMsg = e.response?.data?.message || e.message || "";
-      if (errorMsg.includes("Doctor") && errorMsg.includes("is not authorized for patient")) {
+      // Patient not found (chaincode)
+      if (errorMsg.includes("Patient") && errorMsg.includes("not found")) {
+        const match = errorMsg.match(/Patient .+ not found/);
+        setMsg("❌ " + (match?.[0] || "Patient not found"));
+      } else if (errorMsg.includes("Doctor") && errorMsg.includes("is not authorized for patient")) {
+        // Authorization error
         const match = errorMsg.match(/Doctor .+ is not authorized for patient .+/);
         setMsg("❌ " + (match?.[0] || errorMsg));
       } else {
@@ -83,11 +98,23 @@ export default function DashboardDoctor() {
   async function fetchRecords() {
     setMsg("");
     try {
-      const res = await getAllRecordsByPatientId(getUser(), lookupPatientId);
+  // pass doctorId and userId (use same identity for both here)
+  const doctorId = getUser();
+  const res = await getAllRecordsByPatientId(doctorId, doctorId, lookupPatientId);
       setRecords(res?.data || []);
       setMsg("✅ Records loaded");
     } catch (e) {
-      setMsg("❌ " + (e.response?.data?.message || e.message));
+      const errorMsg = e.response?.data?.message || e.message || "";
+      // Patient not found
+      if (errorMsg.includes("Patient") && errorMsg.includes("not found")) {
+        const match = errorMsg.match(/Patient .+ not found/);
+        setMsg("❌ " + (match?.[0] || "Patient not found"));
+      } else if (errorMsg.includes("Doctor") && errorMsg.includes("is not authorized for patient")) {
+        const match = errorMsg.match(/Doctor .+ is not authorized for patient .+/);
+        setMsg("❌ " + (match?.[0] || errorMsg));
+      } else {
+        setMsg("❌ " + (errorMsg || "Error fetching records"));
+      }
     }
   }
 
@@ -106,6 +133,51 @@ export default function DashboardDoctor() {
           </div>
           <button onClick={submitRegistration} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded">Save</button>
         </div>
+
+        {/* 🔐 Display Patient Credentials */}
+        {patientCredentials && (
+          <div className="bg-green-50 border border-green-300 rounded p-4 mb-6">
+            <button
+              onClick={() => setShowCredentials(!showCredentials)}
+              className="font-semibold text-green-700 mb-3 flex items-center gap-2"
+            >
+              {showCredentials ? "▼" : "▶"} 🔐 Patient Credentials (Save Securely)
+            </button>
+            {showCredentials && (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Private Key:</label>
+                  <textarea
+                    readOnly
+                    value={patientCredentials.privateKey}
+                    className="w-full h-32 border p-2 rounded text-xs bg-white font-mono"
+                  />
+                  <button
+                    onClick={() => navigator.clipboard.writeText(patientCredentials.privateKey)}
+                    className="mt-2 px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700"
+                  >
+                    📋 Copy Private Key
+                  </button>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Certificate:</label>
+                  <textarea
+                    readOnly
+                    value={patientCredentials.certificate}
+                    className="w-full h-24 border p-2 rounded text-xs bg-white font-mono"
+                  />
+                  <button
+                    onClick={() => navigator.clipboard.writeText(patientCredentials.certificate)}
+                    className="mt-2 px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700"
+                  >
+                    📋 Copy Certificate
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="bg-white shadow rounded p-4 mb-6">
           <h3 className="font-medium mb-3">Add Clinical Record</h3>
           <div className="grid grid-cols-2 gap-3">

@@ -362,6 +362,23 @@ class ehrChainCode extends Contract {
 
         return JSON.stringify({ message: `Doctor ${doctorIdToGrant} authorized` });
     }
+    async checkAccess(ctx, args) {
+    const { patientId, doctorId } = JSON.parse(args);
+
+    const key = `patient-${patientId}`;
+    const patientJSON = await ctx.stub.getState(key);
+
+    if (!patientJSON || patientJSON.length === 0) {
+        throw new Error(`Patient ${patientId} not found`);
+    }
+
+    const patient = JSON.parse(patientJSON.toString());
+
+    // authorizedDoctors = ["doc1", "doc2", ...]
+    const isAuthorized = patient.authorizedDoctors.includes(doctorId);
+
+    return JSON.stringify({ authorized: isAuthorized });
+}
 
     // GetAllAssets returns all assets found in the world state.
     async fetchLedger(ctx) {

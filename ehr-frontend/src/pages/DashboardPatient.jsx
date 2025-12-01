@@ -7,6 +7,7 @@ export default function DashboardPatient() {
   const patientId = getUser(); // we assume wallet/userId = patientId
 
   const [grantDoctor, setGrantDoctor] = useState("");
+  const [lookupDoctorId, setLookupDoctorId] = useState("");
   const [records, setRecords] = useState([]);
   const [msg, setMsg] = useState("");
 
@@ -31,7 +32,10 @@ export default function DashboardPatient() {
   async function fetchMine() {
     setMsg("");
     try {
-      const res = await getAllRecordsByPatientId(patientId, patientId);
+      // allow an optional doctorId to be supplied (falls back to patientId)
+      const doctorIdToUse = lookupDoctorId && lookupDoctorId.trim() !== "" ? lookupDoctorId.trim() : patientId;
+      // API signature: getAllRecordsByPatientId(doctorId, userId, patientId)
+      const res = await getAllRecordsByPatientId(doctorIdToUse, patientId, patientId);
       setRecords(res?.data || []);
       setMsg("✅ Records loaded");
     } catch (e) {
@@ -57,7 +61,15 @@ export default function DashboardPatient() {
 
         <div className="bg-white shadow rounded p-4">
           <h3 className="font-medium mb-3">My Records</h3>
-          <button onClick={fetchMine} className="px-4 py-2 bg-gray-800 text-white rounded">Load My Records</button>
+          <div className="flex gap-2 items-center mb-3">
+            <input
+              className="border p-2 rounded flex-1"
+              placeholder="Doctor ID (optional)"
+              value={lookupDoctorId}
+              onChange={(e) => setLookupDoctorId(e.target.value)}
+            />
+            <button onClick={fetchMine} className="px-4 py-2 bg-gray-800 text-white rounded">Load My Records</button>
+          </div>
           <ul className="mt-4 space-y-2">
             {records.map((r, i) => (
               <li key={i} className="border rounded p-3 text-sm">
